@@ -7,8 +7,8 @@ import org.eclipse.microprofile.health.HealthCheckResponse;
 import org.eclipse.microprofile.health.Liveness;
 import org.eclipse.microprofile.health.Readiness;
 import org.eclipse.microprofile.health.Startup;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,15 +26,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class HealthServletTest {
+class HealthServletTest {
 
     private HttpServletRequest requestMock;
     private HttpServletResponse responseMock;
     private ByteArrayOutputStream responseOutputStream;
     private PrintWriter responseWriter;
 
-    @Before
-    public void setUp() throws Exception {
+    @BeforeEach
+    protected void setUp() throws Exception {
         requestMock = mock(HttpServletRequest.class);
         responseMock = mock(HttpServletResponse.class);
         responseOutputStream = new ByteArrayOutputStream();
@@ -43,7 +43,7 @@ public class HealthServletTest {
     }
 
     @Test
-    public void shouldReportStatusUpWhenNoChecksAreRegistered() throws Exception {
+    protected void shouldReportStatusUpWhenNoChecksAreRegistered() throws Exception {
         final var servlet = new HealthServlet();
         servlet.init();
         servlet.doGet(requestMock, responseMock);
@@ -60,7 +60,7 @@ public class HealthServletTest {
     }
 
     @Test
-    public void shouldReportStatusUpWhenAllChecksAreUp() throws Exception {
+    protected void shouldReportStatusUpWhenAllChecksAreUp() throws Exception {
         final var checkA = new MockReadinessCheck(() -> HealthCheckResponse.up("foo"));
         final var checkB = new MockReadinessCheck(() -> HealthCheckResponse.up("bar"));
 
@@ -96,7 +96,7 @@ public class HealthServletTest {
     }
 
     @Test
-    public void shouldReportStatusDownWhenAtLeastOneCheckIsDown() throws Exception {
+    protected void shouldReportStatusDownWhenAtLeastOneCheckIsDown() throws Exception {
         final var checkUp = new MockReadinessCheck(() -> HealthCheckResponse.up("foo"));
         final var checkDown = new MockReadinessCheck(() -> HealthCheckResponse.down("bar"));
 
@@ -132,7 +132,7 @@ public class HealthServletTest {
     }
 
     @Test
-    public void shouldNotReportAnythingWhenCallingAtLeastOneCheckFailed() throws Exception {
+    protected void shouldNotReportAnythingWhenCallingAtLeastOneCheckFailed() throws Exception {
         final var checkUp = new MockReadinessCheck(() -> HealthCheckResponse.up("foo"));
         final var checkFail = new MockReadinessCheck(() -> {
             throw new IllegalStateException("Simulated check exception");
@@ -152,7 +152,7 @@ public class HealthServletTest {
     }
 
     @Test
-    public void shouldIncludeLivenessCheckWhenLivenessIsRequested() throws Exception {
+    protected void shouldIncludeLivenessCheckWhenLivenessIsRequested() throws Exception {
         final var livenessCheck = new MockLivenessCheck(() -> HealthCheckResponse.up("live"));
         final var readinessCheck = new MockReadinessCheck(() -> HealthCheckResponse.up("ready"));
         final var startupCheck = new MockStartupCheck(() -> HealthCheckResponse.up("start"));
@@ -194,7 +194,7 @@ public class HealthServletTest {
     }
 
     @Test
-    public void shouldIncludeReadinessCheckWhenReadinessIsRequested() throws Exception {
+    protected void shouldIncludeReadinessCheckWhenReadinessIsRequested() throws Exception {
         final var livenessCheck = new MockLivenessCheck(() -> HealthCheckResponse.up("live"));
         final var readinessCheck = new MockReadinessCheck(() -> HealthCheckResponse.up("ready"));
         final var startupCheck = new MockStartupCheck(() -> HealthCheckResponse.up("start"));
@@ -236,7 +236,7 @@ public class HealthServletTest {
     }
 
     @Test
-    public void shouldIncludeStartupCheckWhenStartupIsRequested() throws Exception {
+    protected void shouldIncludeStartupCheckWhenStartupIsRequested() throws Exception {
         final var livenessCheck = new MockLivenessCheck(() -> HealthCheckResponse.up("live"));
         final var readinessCheck = new MockReadinessCheck(() -> HealthCheckResponse.up("ready"));
         final var startupCheck = new MockStartupCheck(() -> HealthCheckResponse.up("start"));
@@ -278,7 +278,7 @@ public class HealthServletTest {
     }
 
     @Test
-    public void shouldIncludeAllChecksWhenAllAreRequested() throws Exception {
+    protected void shouldIncludeAllChecksWhenAllAreRequested() throws Exception {
         final var livenessCheck = new MockLivenessCheck(() -> HealthCheckResponse.up("live"));
         final var readinessCheck = new MockReadinessCheck(() -> HealthCheckResponse.up("ready"));
         final var startupCheck = new MockStartupCheck(() -> HealthCheckResponse.up("start"));

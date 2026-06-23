@@ -21,13 +21,14 @@ package alpine.server.auth;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.http.Fault;
-import com.github.tomakehurst.wiremock.junit.WireMockRule;
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.nimbusds.openid.connect.sdk.claims.UserInfo;
 import org.assertj.core.api.Assertions;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.contrib.java.lang.system.EnvironmentVariables;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.Test;
+
+import static com.github.stefanbirkner.systemlambda.SystemLambda.withEnvironmentVariable;
 import wiremock.org.apache.hc.core5.http.ContentType;
 import wiremock.org.apache.hc.core5.http.HttpHeaders;
 import wiremock.org.apache.hc.core5.http.HttpStatus;
@@ -36,7 +37,7 @@ import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class OidcUserInfoAuthenticatorTest {
+class OidcUserInfoAuthenticatorTest {
 
     private static final String USERNAME_CLAIM_NAME = "username";
     private static final String TEAMS_CLAIM_NAME = "groups";
@@ -49,21 +50,21 @@ public class OidcUserInfoAuthenticatorTest {
         return profile;
     };
 
-    @Rule
-    public WireMockRule wireMockRule = new WireMockRule(WireMockConfiguration.options().dynamicPort());
-
-    @Rule
-    public final EnvironmentVariables environmentVariables = new EnvironmentVariables();
+    @RegisterExtension
+    private static final WireMockExtension wireMockRule = WireMockExtension.newInstance()
+            .options(WireMockConfiguration.options().dynamicPort())
+            .configureStaticDsl(true)
+            .build();
 
     private OidcConfiguration oidcConfiguration;
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    protected void setUp() {
         oidcConfiguration = new OidcConfiguration();
     }
 
     @Test
-    public void authenticateShouldReturnOidcProfile() throws Exception {
+    protected void authenticateShouldReturnOidcProfile() throws Exception {
         // Provide a UserInfo response with all required claims
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/userinfo"))
                 .willReturn(WireMock.aResponse()
@@ -89,7 +90,7 @@ public class OidcUserInfoAuthenticatorTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenUserInfoRequestFailed() throws Exception {
+    protected void authenticateShouldThrowWhenUserInfoRequestFailed() throws Exception {
         // Simulate an error during the request
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/userinfo"))
                 .willReturn(WireMock.aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
@@ -105,7 +106,7 @@ public class OidcUserInfoAuthenticatorTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenParsingUserInfoResponseFailed() throws Exception {
+    protected void authenticateShouldThrowWhenParsingUserInfoResponseFailed() throws Exception {
         // Simulate a response with unparseable body
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/userinfo"))
                 .willReturn(WireMock.aResponse()
@@ -124,7 +125,7 @@ public class OidcUserInfoAuthenticatorTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenUserInfoResponseIndicatesError() throws Exception {
+    protected void authenticateShouldThrowWhenUserInfoResponseIndicatesError() throws Exception {
         // Simulate a response indicating an invalid access token
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/userinfo"))
                 .willReturn(WireMock.aResponse()
@@ -142,24 +143,25 @@ public class OidcUserInfoAuthenticatorTest {
     }
 
     @Test
-    public void authenticateShouldUseHttpProxyIfConfigured() throws Exception {
-        environmentVariables.set("http_proxy", "http://localhost:6666");
+    protected void authenticateShouldUseHttpProxyIfConfigured() throws Exception {
+        withEnvironmentVariable("http_proxy", "http://localhost:6666")
+                .execute(() -> {
+                    wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/userinfo"))
+                            .willReturn(WireMock.aResponse()
+                                    .withStatus(418)));
 
-        wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/userinfo"))
-                .willReturn(WireMock.aResponse()
-                        .withStatus(418)));
+                    oidcConfiguration.setUserInfoEndpointUri(new URI(wireMockRule.url("/userinfo")));
 
-        oidcConfiguration.setUserInfoEndpointUri(new URI(wireMockRule.url("/userinfo")));
+                    final var authenticator = new OidcUserInfoAuthenticator(oidcConfiguration);
 
-        final var authenticator = new OidcUserInfoAuthenticator(oidcConfiguration);
+                    // Attempt to authenticate.
+                    // Should try to use the configured HTTP proxy, which will fail.
+                    Assertions.assertThatExceptionOfType(AlpineAuthenticationException.class)
+                            .isThrownBy(() -> authenticator.authenticate("accessToken", PROFILE_CREATOR));
 
-        // Attempt to authenticate.
-        // Should try to use the configured HTTP proxy, which will fail.
-        Assertions.assertThatExceptionOfType(AlpineAuthenticationException.class)
-                .isThrownBy(() -> authenticator.authenticate("accessToken", PROFILE_CREATOR));
-
-        // No request should've reached its target.
-        WireMock.verify(0, WireMock.getRequestedFor(WireMock.urlPathEqualTo("/userinfo")));
+                    // No request should've reached its target.
+                    WireMock.verify(0, WireMock.getRequestedFor(WireMock.urlPathEqualTo("/userinfo")));
+                });
     }
 
 }

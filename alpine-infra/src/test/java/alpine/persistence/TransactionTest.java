@@ -24,9 +24,9 @@ import alpine.persistence.Transaction.Isolation;
 import alpine.persistence.Transaction.Options;
 import alpine.persistence.Transaction.Propagation;
 import org.datanucleus.api.jdo.JDOPersistenceManagerFactory;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import javax.jdo.JDOHelper;
 
@@ -34,19 +34,19 @@ import static alpine.persistence.Transaction.defaultOptions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-public class TransactionTest {
+class TransactionTest {
 
     private JDOPersistenceManagerFactory pmf;
     private AlpineQueryManager qm;
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    protected void setUp() {
         pmf = (JDOPersistenceManagerFactory) JDOHelper.getPersistenceManagerFactory(JdoProperties.unit(), "Alpine");
         qm = new AlpineQueryManager(pmf.getPersistenceManager());
     }
 
-    @After
-    public void tearDown() {
+    @AfterEach
+    protected void tearDown() {
         if (qm != null) {
             qm.close();
         }
@@ -57,7 +57,7 @@ public class TransactionTest {
     }
 
     @Test
-    public void testRetainValues() {
+    protected void testRetainValues() {
         final Team team = qm.callInTransaction(() -> qm.createTeam("foo", true));
         qm.close(); // Close PM to prevent lazy loading of values when getters are called.
 
@@ -67,7 +67,7 @@ public class TransactionTest {
     }
 
     @Test
-    public void testTransactionRollback() {
+    protected void testTransactionRollback() {
         assertThatExceptionOfType(IllegalStateException.class)
                 .isThrownBy(() -> qm.runInTransaction(() -> {
                     final ManagedUser user = qm.createManagedUser("username", "passwordHash");
@@ -84,7 +84,7 @@ public class TransactionTest {
     }
 
     @Test
-    public void testNestedTransactionRollback() {
+    protected void testNestedTransactionRollback() {
         qm.runInTransaction(() -> {
             final ManagedUser userA = qm.createManagedUser("usernameA", "passwordHash");
             final ManagedUser userB = qm.createManagedUser("usernameB", "passwordHash");
@@ -116,7 +116,7 @@ public class TransactionTest {
     }
 
     @Test
-    public void testNestedTransactionWithRequiresNewPropagation() {
+    protected void testNestedTransactionWithRequiresNewPropagation() {
         qm.runInTransaction(() ->
                 assertThatExceptionOfType(IllegalStateException.class)
                         .isThrownBy(() -> {
@@ -129,7 +129,7 @@ public class TransactionTest {
     }
 
     @Test
-    public void testNestedTransactionWithIsolationMismatch() {
+    protected void testNestedTransactionWithIsolationMismatch() {
         qm.runInTransaction(() ->
                 assertThatExceptionOfType(IllegalStateException.class)
                         .isThrownBy(() -> {
@@ -144,7 +144,7 @@ public class TransactionTest {
     }
 
     @Test
-    public void testNestedTransactionWithSerializeReadMismatch() {
+    protected void testNestedTransactionWithSerializeReadMismatch() {
         qm.runInTransaction(() ->
                 assertThatExceptionOfType(IllegalStateException.class)
                         .isThrownBy(() -> {
@@ -159,7 +159,7 @@ public class TransactionTest {
     }
 
     @Test
-    public void testIsolationRestore() {
+    protected void testIsolationRestore() {
         final Options trxOptions = defaultOptions().withIsolation(Isolation.SERIALIZABLE);
         qm.runInTransaction(trxOptions, () -> {
         });
@@ -168,7 +168,7 @@ public class TransactionTest {
     }
 
     @Test
-    public void testSerializableReadRestore() {
+    protected void testSerializableReadRestore() {
         final Options trxOptions = defaultOptions().withSerializeRead(true);
         qm.runInTransaction(trxOptions, () -> {
         });

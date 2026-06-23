@@ -22,45 +22,46 @@ package alpine.server.auth;
 import alpine.server.cache.CacheManager;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
-import com.github.tomakehurst.wiremock.junit.WireMockRule;
-import org.junit.After;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.contrib.java.lang.system.EnvironmentVariables;
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.Test;
+
+import static com.github.stefanbirkner.systemlambda.SystemLambda.withEnvironmentVariable;
 import wiremock.org.apache.hc.core5.http.ContentType;
 import wiremock.org.apache.hc.core5.http.HttpHeaders;
 import wiremock.org.apache.hc.core5.http.HttpStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class OidcConfigurationResolverTest {
+class OidcConfigurationResolverTest {
 
     private static final String OPENID_CONFIGURATION_PATH = "/.well-known/openid-configuration";
 
-    @Rule
-    public WireMockRule wireMockRule = new WireMockRule(WireMockConfiguration.options().dynamicPort());
+    @RegisterExtension
+    private static final WireMockExtension wireMockRule = WireMockExtension.newInstance()
+            .options(WireMockConfiguration.options().dynamicPort())
+            .configureStaticDsl(true)
+            .build();
 
-    @Rule
-    public final EnvironmentVariables environmentVariables = new EnvironmentVariables();
-
-    @After
-    public void tearDown() {
+    @AfterEach
+    protected void tearDown() {
         // Remove configs from cache to keep testing environment clean
         CacheManager.getInstance().remove(OidcConfiguration.class, OidcConfigurationResolver.CONFIGURATION_CACHE_KEY);
     }
 
     @Test
-    public void resolveShouldReturnNullWhenOidcIsNotEnabled() {
+    protected void resolveShouldReturnNullWhenOidcIsNotEnabled() {
         assertThat(new OidcConfigurationResolver(false, wireMockRule.baseUrl()).resolve()).isNull();
     }
 
     @Test
-    public void resolveShouldReturnNullWhenAuthorityIsNull() {
+    protected void resolveShouldReturnNullWhenAuthorityIsNull() {
         assertThat(new OidcConfigurationResolver(true, null).resolve()).isNull();
     }
 
     @Test
-    public void resolveShouldReturnCachedValueWhenAvailable() {
+    protected void resolveShouldReturnCachedValueWhenAvailable() {
         final OidcConfiguration cachedConfiguration = new OidcConfiguration();
         CacheManager.getInstance().put(OidcConfigurationResolver.CONFIGURATION_CACHE_KEY, cachedConfiguration);
 
@@ -68,7 +69,7 @@ public class OidcConfigurationResolverTest {
     }
 
     @Test
-    public void resolveShouldReturnNullWhenServerRespondsWithNon200StatusCode() {
+    protected void resolveShouldReturnNullWhenServerRespondsWithNon200StatusCode() {
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo(OPENID_CONFIGURATION_PATH))
                 .willReturn(WireMock.aResponse()
                         .withStatus(HttpStatus.SC_NOT_FOUND)));
@@ -78,7 +79,7 @@ public class OidcConfigurationResolverTest {
     }
 
     @Test
-    public void resolveShouldReturnNullWhenServerRespondsWithInvalidJson() {
+    protected void resolveShouldReturnNullWhenServerRespondsWithInvalidJson() {
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo(OPENID_CONFIGURATION_PATH))
                 .willReturn(WireMock.aResponse()
                         .withStatus(HttpStatus.SC_OK)
@@ -90,7 +91,7 @@ public class OidcConfigurationResolverTest {
     }
 
     @Test
-    public void resolveShouldReturnConfigurationAndStoreItInCache() {
+    protected void resolveShouldReturnConfigurationAndStoreItInCache() {
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo(OPENID_CONFIGURATION_PATH))
                 .willReturn(WireMock.aResponse()
                         .withStatus(HttpStatus.SC_OK)
@@ -117,19 +118,20 @@ public class OidcConfigurationResolverTest {
     }
 
     @Test
-    public void resolveShouldUseHttpProxyIfConfigured() {
-        environmentVariables.set("http_proxy", "http://localhost:6666");
+    protected void resolveShouldUseHttpProxyIfConfigured() throws Exception {
+        withEnvironmentVariable("http_proxy", "http://localhost:6666")
+                .execute(() -> {
+                    wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo(OPENID_CONFIGURATION_PATH))
+                            .willReturn(WireMock.aResponse()
+                                    .withStatus(418)));
 
-        wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo(OPENID_CONFIGURATION_PATH))
-                .willReturn(WireMock.aResponse()
-                        .withStatus(418)));
+                    // Attempt to resolve.
+                    // Should try to use the configured HTTP proxy, which will fail.
+                    assertThat(new OidcConfigurationResolver(true, wireMockRule.baseUrl()).resolve()).isNull();
 
-        // Attempt to resolve.
-        // Should try to use the configured HTTP proxy, which will fail.
-        assertThat(new OidcConfigurationResolver(true, wireMockRule.baseUrl()).resolve()).isNull();
-
-        // No request should've reached its target.
-        WireMock.verify(0, WireMock.getRequestedFor(WireMock.urlPathEqualTo(OPENID_CONFIGURATION_PATH)));
+                    // No request should've reached its target.
+                    WireMock.verify(0, WireMock.getRequestedFor(WireMock.urlPathEqualTo(OPENID_CONFIGURATION_PATH)));
+                });
     }
 
 }

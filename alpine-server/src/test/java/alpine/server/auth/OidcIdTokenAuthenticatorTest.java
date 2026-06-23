@@ -22,7 +22,7 @@ package alpine.server.auth;
 import alpine.server.cache.CacheManager;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
-import com.github.tomakehurst.wiremock.junit.WireMockRule;
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.JWSObject;
@@ -36,11 +36,12 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.openid.connect.sdk.claims.IDTokenClaimsSet;
 import org.assertj.core.api.Assertions;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.contrib.java.lang.system.EnvironmentVariables;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.Test;
+
+import static com.github.stefanbirkner.systemlambda.SystemLambda.withEnvironmentVariable;
 import wiremock.org.apache.hc.core5.http.ContentType;
 import wiremock.org.apache.hc.core5.http.HttpHeaders;
 import wiremock.org.apache.hc.core5.http.HttpStatus;
@@ -56,7 +57,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-public class OidcIdTokenAuthenticatorTest {
+class OidcIdTokenAuthenticatorTest {
 
     private static final String USERNAME_CLAIM_NAME = "username";
     private static final String TEAMS_CLAIM_NAME = "groups";
@@ -70,27 +71,27 @@ public class OidcIdTokenAuthenticatorTest {
         return profile;
     };
 
-    @Rule
-    public WireMockRule wireMockRule = new WireMockRule(WireMockConfiguration.options().dynamicPort());
-
-    @Rule
-    public final EnvironmentVariables environmentVariables = new EnvironmentVariables();
+    @RegisterExtension
+    private static final WireMockExtension wireMockRule = WireMockExtension.newInstance()
+            .options(WireMockConfiguration.options().dynamicPort())
+            .configureStaticDsl(true)
+            .build();
 
     private OidcConfiguration oidcConfiguration;
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    protected void setUp() {
         oidcConfiguration = new OidcConfiguration();
     }
 
-    @After
-    public void tearDown() {
+    @AfterEach
+    protected void tearDown() {
         // Remove JWK sets from cache to keep testing environment clean
         CacheManager.getInstance().remove(JWKSet.class, OidcIdTokenAuthenticator.JWK_SET_CACHE_KEY);
     }
 
     @Test
-    public void authenticateShouldReturnOidcProfile() throws Exception {
+    protected void authenticateShouldReturnOidcProfile() throws Exception {
         // Generate a JWK to sign the token with
         final RSAKey jwk = new RSAKeyGenerator(2048).keyUse(KeyUse.SIGNATURE).keyID(UUID.randomUUID().toString()).generate();
         final var jwkSet = new JWKSet(jwk.toPublicJWK());
@@ -134,7 +135,7 @@ public class OidcIdTokenAuthenticatorTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenTokenIsNotSigned() throws Exception {
+    protected void authenticateShouldThrowWhenTokenIsNotSigned() throws Exception {
         // Generate a JWK to sign the token with
         final RSAKey jwk = new RSAKeyGenerator(2048).keyUse(KeyUse.SIGNATURE).keyID(UUID.randomUUID().toString()).generate();
         final var jwkSet = new JWKSet(jwk.toPublicJWK());
@@ -170,7 +171,7 @@ public class OidcIdTokenAuthenticatorTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenResolvingJwkSetFailed() throws Exception {
+    protected void authenticateShouldThrowWhenResolvingJwkSetFailed() throws Exception {
         // Register endpoint for JWK set retrieval
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/jwks"))
                 .willReturn(WireMock.aResponse()
@@ -208,7 +209,7 @@ public class OidcIdTokenAuthenticatorTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenValidatingIdTokenFailed() throws Exception {
+    protected void authenticateShouldThrowWhenValidatingIdTokenFailed() throws Exception {
         // Generate a JWK to sign the token with
         final RSAKey jwk = new RSAKeyGenerator(2048).keyUse(KeyUse.SIGNATURE).keyID(UUID.randomUUID().toString()).generate();
         final var jwkSet = new JWKSet(jwk.toPublicJWK());
@@ -250,7 +251,7 @@ public class OidcIdTokenAuthenticatorTest {
     }
 
     @Test
-    public void resolveJwkSetShouldReturnCachedValueWhenAvailable() throws Exception {
+    protected void resolveJwkSetShouldReturnCachedValueWhenAvailable() throws Exception {
         final var cachedJwkSet = new JWKSet();
         CacheManager.getInstance().put(OidcIdTokenAuthenticator.JWK_SET_CACHE_KEY, cachedJwkSet);
 
@@ -259,7 +260,7 @@ public class OidcIdTokenAuthenticatorTest {
     }
 
     @Test
-    public void resolveJwkSetShouldReturnJwkSetAndStoreItInCache() throws Exception {
+    protected void resolveJwkSetShouldReturnJwkSetAndStoreItInCache() throws Exception {
         wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/jwks"))
                 .willReturn(WireMock.aResponse()
                         .withStatus(HttpStatus.SC_OK)
@@ -304,24 +305,25 @@ public class OidcIdTokenAuthenticatorTest {
     }
 
     @Test
-    public void resolveJwkSetShouldUseHttpProxyIfConfigured() throws Exception {
-        environmentVariables.set("http_proxy", "http://localhost:6666");
+    protected void resolveJwkSetShouldUseHttpProxyIfConfigured() throws Exception {
+        withEnvironmentVariable("http_proxy", "http://localhost:6666")
+                .execute(() -> {
+                    wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/jwks"))
+                            .willReturn(WireMock.aResponse()
+                                    .withStatus(418)));
 
-        wireMockRule.stubFor(WireMock.get(WireMock.urlPathEqualTo("/jwks"))
-                .willReturn(WireMock.aResponse()
-                        .withStatus(418)));
+                    oidcConfiguration.setJwksUri(new URI(wireMockRule.url("/jwks")));
 
-        oidcConfiguration.setJwksUri(new URI(wireMockRule.url("/jwks")));
+                    final var authenticator = new OidcIdTokenAuthenticator(oidcConfiguration, "clientId");
 
-        final var authenticator = new OidcIdTokenAuthenticator(oidcConfiguration, "clientId");
+                    // Attempt to resolve the JWK set.
+                    // Should try to use the configured HTTP proxy, which will fail.
+                    assertThatExceptionOfType(ConnectException.class)
+                            .isThrownBy(authenticator::resolveJwkSet);
 
-        // Attempt to resolve the JWK set.
-        // Should try to use the configured HTTP proxy, which will fail.
-        assertThatExceptionOfType(ConnectException.class)
-                .isThrownBy(authenticator::resolveJwkSet);
-
-        // No request should've reached its target.
-        WireMock.verify(0, WireMock.getRequestedFor(WireMock.urlPathEqualTo("/jwks")));
+                    // No request should've reached its target.
+                    WireMock.verify(0, WireMock.getRequestedFor(WireMock.urlPathEqualTo("/jwks")));
+                });
     }
 
 }

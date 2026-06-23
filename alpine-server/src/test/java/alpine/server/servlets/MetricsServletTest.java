@@ -20,8 +20,8 @@ package alpine.server.servlets;
 
 import alpine.Config;
 import io.prometheus.client.exporter.common.TextFormat;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class MetricsServletTest {
+class MetricsServletTest {
 
     private Config configMock;
     private HttpServletRequest requestMock;
@@ -43,8 +43,8 @@ public class MetricsServletTest {
     private ByteArrayOutputStream responseOutputStream;
     private PrintWriter responseWriter;
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    protected void setUp() {
         configMock = mock(Config.class);
         requestMock = mock(HttpServletRequest.class);
         responseMock = mock(HttpServletResponse.class);
@@ -53,7 +53,7 @@ public class MetricsServletTest {
     }
 
     @Test
-    public void shouldRespondWithMetricsWhenEnabled() throws Exception {
+    protected void shouldRespondWithMetricsWhenEnabled() throws Exception {
         when(configMock.getPropertyAsBoolean(eq(Config.AlpineKey.METRICS_ENABLED))).thenReturn(true);
 
         when(responseMock.getWriter()).thenReturn(responseWriter);
@@ -68,7 +68,7 @@ public class MetricsServletTest {
     }
 
     @Test
-    public void shouldRespondWithNotFoundWhenNotEnabled() throws Exception {
+    protected void shouldRespondWithNotFoundWhenNotEnabled() throws Exception {
         when(responseMock.getWriter()).thenReturn(responseWriter);
 
         final var servlet = new MetricsServlet(configMock);
@@ -80,7 +80,7 @@ public class MetricsServletTest {
     }
 
     @Test
-    public void shouldRespondWithMetricsWhenEnabledAndAuthenticated() throws Exception {
+    protected void shouldRespondWithMetricsWhenEnabledAndAuthenticated() throws Exception {
         when(configMock.getPropertyAsBoolean(eq(Config.AlpineKey.METRICS_ENABLED))).thenReturn(true);
         when(configMock.getProperty(eq(Config.AlpineKey.METRICS_AUTH_USERNAME))).thenReturn("metrics-user");
         when(configMock.getProperty(eq(Config.AlpineKey.METRICS_AUTH_PASSWORD))).thenReturn("metrics-password");
@@ -99,7 +99,7 @@ public class MetricsServletTest {
     }
 
     @Test
-    public void shouldRespondWithUnauthorizedWhenEnabledAndAuthenticationFailed() throws Exception {
+    protected void shouldRespondWithUnauthorizedWhenEnabledAndAuthenticationFailed() throws Exception {
         when(configMock.getPropertyAsBoolean(eq(Config.AlpineKey.METRICS_ENABLED))).thenReturn(true);
         when(configMock.getProperty(eq(Config.AlpineKey.METRICS_AUTH_USERNAME))).thenReturn("metrics-user");
         when(configMock.getProperty(eq(Config.AlpineKey.METRICS_AUTH_PASSWORD))).thenReturn("metrics-password");

@@ -18,14 +18,14 @@
  */
 package alpine.server.health;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class HealthCheckResponseProviderTest {
+class HealthCheckResponseProviderTest {
 
     @Test
-    public void testCreateResponseBuilder() {
+    protected void testCreateResponseBuilder() {
         assertThat(new HealthCheckResponseProvider().createResponseBuilder())
                 .isInstanceOf(HealthCheckResponseBuilder.class);
     }

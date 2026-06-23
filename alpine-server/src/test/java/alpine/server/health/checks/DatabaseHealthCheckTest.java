@@ -25,29 +25,29 @@ import org.datanucleus.api.jdo.JDOPersistenceManagerFactory;
 import org.datanucleus.store.connection.ConnectionFactory;
 import org.datanucleus.store.connection.ConnectionManagerImpl;
 import org.eclipse.microprofile.health.HealthCheckResponse;
-import org.junit.After;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 import javax.jdo.PersistenceManager;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class DatabaseHealthCheckTest {
+class DatabaseHealthCheckTest {
 
-    @BeforeClass
-    public static void setUpClass() {
+    @BeforeAll
+    protected static void setUpClass() {
         Config.enableUnitTests();
     }
 
-    @After
-    public void tearDown() {
+    @AfterEach
+    protected void tearDown() {
         PersistenceManagerFactory.tearDown();
     }
 
     @Test
-    public void testWithAllConnectionFactoriesUp() {
+    protected void testWithAllConnectionFactoriesUp() {
         final HealthCheckResponse response = new DatabaseHealthCheck().call();
         assertThat(response.getName()).isEqualTo("database");
         assertThat(response.getStatus()).isEqualTo(HealthCheckResponse.Status.UP);
@@ -59,7 +59,7 @@ public class DatabaseHealthCheckTest {
     }
 
     @Test
-    public void testWithPersistenceManagerFactoryClosed() {
+    protected void testWithPersistenceManagerFactoryClosed() {
         try (final PersistenceManager pm = PersistenceManagerFactory.createPersistenceManager()) {
             pm.getPersistenceManagerFactory().close();
         }
@@ -74,7 +74,7 @@ public class DatabaseHealthCheckTest {
     }
 
     @Test
-    public void testWithTransactionalConnectionFactoryDown() throws Exception {
+    protected void testWithTransactionalConnectionFactoryDown() throws Exception {
         try (final PersistenceManager pm = PersistenceManagerFactory.createPersistenceManager()) {
             final var pmf = (JDOPersistenceManagerFactory) pm.getPersistenceManagerFactory();
             final var connectionManager = (ConnectionManagerImpl) pmf.getNucleusContext().getStoreManager().getConnectionManager();
@@ -93,7 +93,7 @@ public class DatabaseHealthCheckTest {
     }
 
     @Test
-    public void testWithSecondaryConnectionFactoryDown() throws Exception {
+    protected void testWithSecondaryConnectionFactoryDown() throws Exception {
         try (final PersistenceManager pm = PersistenceManagerFactory.createPersistenceManager()) {
             final var pmf = (JDOPersistenceManagerFactory) pm.getPersistenceManagerFactory();
             final var connectionManager = (ConnectionManagerImpl) pmf.getNucleusContext().getStoreManager().getConnectionManager();

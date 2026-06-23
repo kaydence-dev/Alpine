@@ -19,8 +19,8 @@
 package alpine.server.filters;
 
 import org.assertj.core.api.SoftAssertions;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
@@ -36,21 +36,21 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-public class RequestIdFilterTest {
+class RequestIdFilterTest {
 
     private RequestIdFilter requestIdFilter;
     private ContainerRequestContext requestContextMock;
     private ContainerResponseContext responseContextMock;
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    protected void setUp() {
         requestIdFilter = new RequestIdFilter();
         requestContextMock = mock(ContainerRequestContext.class);
         responseContextMock = mock(ContainerResponseContext.class);
     }
 
     @Test
-    public void testProvidedRequestId() throws Exception {
+    protected void testProvidedRequestId() throws Exception {
         final Map<String, Boolean> testCases = Map.ofEntries(
                 Map.entry("a".repeat(15), false),
                 Map.entry("a".repeat(16), true),
@@ -85,7 +85,7 @@ public class RequestIdFilterTest {
     }
 
     @Test
-    public void testResponseHeader() throws Exception {
+    protected void testResponseHeader() throws Exception {
         final var headers = new MultivaluedHashMap<String, Object>();
         doReturn(headers).when(responseContextMock).getHeaders();
 

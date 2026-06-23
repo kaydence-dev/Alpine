@@ -19,28 +19,28 @@
 package alpine.security;
 
 import alpine.Config;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import java.util.regex.Pattern;
 
-public class ApiKeyGeneratorTest {
+class ApiKeyGeneratorTest {
 
     private Pattern pattern = Pattern.compile("^[A-Za-z_0-9]*$");
     private String apiKeyPrefix = Config.getInstance().getProperty(Config.AlpineKey.API_KEY_PREFIX);
 
     @Test
-    public void defaultGenerateTest() {
+    protected void defaultGenerateTest() {
         String key = ApiKeyGenerator.generate();
-        Assert.assertEquals(apiKeyPrefix.length() + 32, key.length());
-        Assert.assertTrue(key.startsWith(apiKeyPrefix));
-        Assert.assertTrue(pattern.matcher(key).matches());
+        Assertions.assertEquals(apiKeyPrefix.length() + 32, key.length());
+        Assertions.assertTrue(key.startsWith(apiKeyPrefix));
+        Assertions.assertTrue(pattern.matcher(key).matches());
     }
 
     @Test
-    public void generateTest() {
+    protected void generateTest() {
         String key = ApiKeyGenerator.generate(4096);
-        Assert.assertEquals(apiKeyPrefix.length() + 4096, key.length());
-        Assert.assertTrue(key.startsWith(apiKeyPrefix));
-        Assert.assertTrue(pattern.matcher(key).matches());
+        Assertions.assertEquals(apiKeyPrefix.length() + 4096, key.length());
+        Assertions.assertTrue(key.startsWith(apiKeyPrefix));
+        Assertions.assertTrue(pattern.matcher(key).matches());
     }
 }

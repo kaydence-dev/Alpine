@@ -19,17 +19,17 @@
 package alpine.server.health;
 
 import org.eclipse.microprofile.health.HealthCheckResponse;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-public class HealthCheckResponseBuilderTest {
+class HealthCheckResponseBuilderTest {
 
     @Test
-    public void test() {
+    protected void test() {
         final HealthCheckResponse response = new HealthCheckResponseBuilder()
                 .name("foobar")
                 .status(true)
@@ -46,7 +46,7 @@ public class HealthCheckResponseBuilderTest {
     }
 
     @Test
-    public void testDefaults() {
+    protected void testDefaults() {
         final HealthCheckResponse response = new HealthCheckResponseBuilder().name("foobar").build();
         assertThat(response.getName()).isEqualTo("foobar");
         assertThat(response.getStatus()).isEqualTo(HealthCheckResponse.Status.DOWN);
@@ -54,7 +54,7 @@ public class HealthCheckResponseBuilderTest {
     }
 
     @Test
-    public void testWithNoName() {
+    protected void testWithNoName() {
         assertThatExceptionOfType(IllegalArgumentException.class)
                 .isThrownBy(() -> new HealthCheckResponseBuilder().build());
     }

@@ -20,9 +20,9 @@ package alpine.persistence;
 
 import org.datanucleus.api.jdo.JDOPersistenceManager;
 import org.datanucleus.api.jdo.JDOPersistenceManagerFactory;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import javax.jdo.JDOHelper;
 
@@ -31,19 +31,19 @@ import static javax.jdo.FetchPlan.DETACH_UNLOAD_FIELDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.datanucleus.PropertyNames.PROPERTY_DETACH_ALL_ON_COMMIT;
 
-public class ScopedCustomizationTest {
+class ScopedCustomizationTest {
 
     private JDOPersistenceManagerFactory pmf;
     private JDOPersistenceManager pm;
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    protected void setUp() {
         pmf = (JDOPersistenceManagerFactory) JDOHelper.getPersistenceManagerFactory(JdoProperties.unit(), "Alpine");
         pm = (JDOPersistenceManager) pmf.getPersistenceManager();
     }
 
-    @After
-    public void tearDown() {
+    @AfterEach
+    protected void tearDown() {
         if (pm != null) {
             pm.close();
         }
@@ -54,7 +54,7 @@ public class ScopedCustomizationTest {
     }
 
     @Test
-    public void testRestoreDetachmentOptions() {
+    protected void testRestoreDetachmentOptions() {
         pm.getFetchPlan().setDetachmentOptions(DETACH_LOAD_FIELDS);
         assertThat(pm.getFetchPlan().getDetachmentOptions()).isEqualTo(DETACH_LOAD_FIELDS);
 
@@ -67,7 +67,7 @@ public class ScopedCustomizationTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    public void testRestoreFetchGroups() {
+    protected void testRestoreFetchGroups() {
         pm.getFetchPlan().setGroups("foo");
         assertThat(pm.getFetchPlan().getGroups()).containsOnly("foo");
 
@@ -79,7 +79,7 @@ public class ScopedCustomizationTest {
     }
 
     @Test
-    public void testRestoreProperties() {
+    protected void testRestoreProperties() {
         pm.setProperty(PROPERTY_DETACH_ALL_ON_COMMIT, "true");
         assertThat(pm.getExecutionContext().getProperty(PROPERTY_DETACH_ALL_ON_COMMIT)).isEqualTo("true");
 

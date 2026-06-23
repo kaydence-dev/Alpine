@@ -27,10 +27,10 @@ import alpine.model.Team;
 import alpine.persistence.AlpineQueryManager;
 import alpine.server.persistence.PersistenceManagerFactory;
 import org.assertj.core.api.Assertions;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 
@@ -39,7 +39,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class OidcAuthenticationServiceTest {
+class OidcAuthenticationServiceTest {
 
     private static final String USERNAME_CLAIM_NAME = "username";
     private static final String ID_TOKEN = "idToken";
@@ -50,13 +50,13 @@ public class OidcAuthenticationServiceTest {
     private OidcIdTokenAuthenticator idTokenAuthenticatorMock;
     private OidcUserInfoAuthenticator userInfoAuthenticatorMock;
 
-    @BeforeClass
-    public static void setUpClass() {
+    @BeforeAll
+    protected static void setUpClass() {
         Config.enableUnitTests();
     }
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    protected void setUp() {
         configMock = Mockito.mock(Config.class);
         oidcConfigurationMock = Mockito.mock(OidcConfiguration.class);
         idTokenAuthenticatorMock = Mockito.mock(OidcIdTokenAuthenticator.class);
@@ -65,13 +65,13 @@ public class OidcAuthenticationServiceTest {
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_USERNAME_CLAIM))).thenReturn(USERNAME_CLAIM_NAME);
     }
 
-    @After
-    public void tearDown() {
+    @AfterEach
+    protected void tearDown() {
         PersistenceManagerFactory.tearDown();
     }
 
     @Test
-    public void isSpecifiedShouldReturnFalseWhenOidcIsDisabled() {
+    protected void isSpecifiedShouldReturnFalseWhenOidcIsDisabled() {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_ENABLED))).thenReturn(false);
 
         final var authService = new OidcAuthenticationService(configMock, oidcConfigurationMock, ID_TOKEN, ACCESS_TOKEN);
@@ -80,7 +80,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void isSpecifiedShouldReturnFalseWhenAccessTokenAndIdTokenIsNull() {
+    protected void isSpecifiedShouldReturnFalseWhenAccessTokenAndIdTokenIsNull() {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_ENABLED))).thenReturn(true);
 
         final var authService = new OidcAuthenticationService(configMock, oidcConfigurationMock, null, null);
@@ -89,7 +89,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void isSpecifiedShouldReturnFalseWhenOidcConfigurationIsNull() {
+    protected void isSpecifiedShouldReturnFalseWhenOidcConfigurationIsNull() {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_ENABLED))).thenReturn(true);
 
         final var authService = new OidcAuthenticationService(configMock, null, ID_TOKEN, ACCESS_TOKEN);
@@ -98,7 +98,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void isSpecifiedShouldReturnTrueWhenOidcIsEnabledAndOidcConfigurationIsNotNullAndAccessTokenIsNotNull() {
+    protected void isSpecifiedShouldReturnTrueWhenOidcIsEnabledAndOidcConfigurationIsNotNullAndAccessTokenIsNotNull() {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_ENABLED))).thenReturn(true);
 
         final var authService = new OidcAuthenticationService(configMock, oidcConfigurationMock, ID_TOKEN, ACCESS_TOKEN);
@@ -107,7 +107,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldAuthenticateExistingUserWithIdToken() throws Exception {
+    protected void authenticateShouldAuthenticateExistingUserWithIdToken() throws Exception {
         OidcUser existingUser;
         try (final var qm = new AlpineQueryManager()) {
             existingUser = new OidcUser();
@@ -131,7 +131,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldAuthenticateExistingUserWithUserInfo() throws Exception {
+    protected void authenticateShouldAuthenticateExistingUserWithUserInfo() throws Exception {
         OidcUser existingUser;
         try (final var qm = new AlpineQueryManager()) {
             existingUser = new OidcUser();
@@ -155,7 +155,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenUsernameClaimIsNotConfigured() {
+    protected void authenticateShouldThrowWhenUsernameClaimIsNotConfigured() {
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_USERNAME_CLAIM))).thenReturn(null);
 
         final var authService = new OidcAuthenticationService(configMock, oidcConfigurationMock, ID_TOKEN, ACCESS_TOKEN);
@@ -165,7 +165,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenTeamSyncIsEnabledAndTeamsClaimIsNotConfigured() {
+    protected void authenticateShouldThrowWhenTeamSyncIsEnabledAndTeamsClaimIsNotConfigured() {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAM_SYNCHRONIZATION))).thenReturn(true);
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAMS_CLAIM))).thenReturn(null);
 
@@ -176,7 +176,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldSynchronizeTeamsWhenUserAlreadyExistsAndTeamSynchronizationIsEnabled() throws Exception {
+    protected void authenticateShouldSynchronizeTeamsWhenUserAlreadyExistsAndTeamSynchronizationIsEnabled() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAM_SYNCHRONIZATION))).thenReturn(true);
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAMS_CLAIM))).thenReturn("groups");
 
@@ -216,7 +216,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldSourceProfileFromIdTokenAndUserInfoIfAvailable() throws Exception {
+    protected void authenticateShouldSourceProfileFromIdTokenAndUserInfoIfAvailable() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_USER_PROVISIONING))).thenReturn(true);
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAM_SYNCHRONIZATION))).thenReturn(true);
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAMS_CLAIM))).thenReturn("groups");
@@ -258,7 +258,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenUnableToAssembleCompleteProfile() throws Exception {
+    protected void authenticateShouldThrowWhenUnableToAssembleCompleteProfile() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_USER_PROVISIONING))).thenReturn(true);
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAM_SYNCHRONIZATION))).thenReturn(true);
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAMS_CLAIM))).thenReturn("groups");
@@ -283,7 +283,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenUserDoesNotExistAndProvisioningIsDisabled() throws Exception {
+    protected void authenticateShouldThrowWhenUserDoesNotExistAndProvisioningIsDisabled() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_USER_PROVISIONING))).thenReturn(false);
 
         final var profile = new OidcProfile();
@@ -300,7 +300,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldProvisionAndReturnNewUserWhenUserDoesNotExistAndProvisioningIsEnabled() throws Exception {
+    protected void authenticateShouldProvisionAndReturnNewUserWhenUserDoesNotExistAndProvisioningIsEnabled() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_USER_PROVISIONING))).thenReturn(true);
 
         final var profile = new OidcProfile();
@@ -321,7 +321,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldProvisionAndApplyDefaultTeamsAndReturnNewUserWhenUserDoesNotExistAndProvisioningIsEnabled() throws Exception {
+    protected void authenticateShouldProvisionAndApplyDefaultTeamsAndReturnNewUserWhenUserDoesNotExistAndProvisioningIsEnabled() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_USER_PROVISIONING))).thenReturn(true);
         Mockito.when(configMock.getPropertyAsList(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAMS_DEFAULT))).thenReturn(List.of("teamName"));
 
@@ -350,7 +350,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldProvisionAndSyncTeamsAndReturnNewUserWhenUserDoesNotExistAndProvisioningAndTeamSyncIsEnabled() throws Exception {
+    protected void authenticateShouldProvisionAndSyncTeamsAndReturnNewUserWhenUserDoesNotExistAndProvisioningAndTeamSyncIsEnabled() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_USER_PROVISIONING))).thenReturn(true);
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAM_SYNCHRONIZATION))).thenReturn(true);
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAMS_CLAIM))).thenReturn("groups");
@@ -390,7 +390,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldAssignSubjectIdAndEmailWhenUserAlreadyExistsAndAuthenticatesForFirstTime() throws Exception {
+    protected void authenticateShouldAssignSubjectIdAndEmailWhenUserAlreadyExistsAndAuthenticatesForFirstTime() throws Exception {
         try (final AlpineQueryManager qm = new AlpineQueryManager()) {
             qm.createOidcUser("username");
         }
@@ -413,7 +413,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldUpdateEmailWhenChangedSinceLastAuthentication() throws Exception {
+    protected void authenticateShouldUpdateEmailWhenChangedSinceLastAuthentication() throws Exception {
         try (final var qm = new AlpineQueryManager()) {
             final OidcUser user = qm.createOidcUser("username");
             user.setSubjectIdentifier("subject");
@@ -444,7 +444,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldThrowWhenUserAlreadyExistsAndSubjectIdentifierHasChanged() throws Exception {
+    protected void authenticateShouldThrowWhenUserAlreadyExistsAndSubjectIdentifierHasChanged() throws Exception {
         try (final var qm = new AlpineQueryManager()) {
             final var existingUser = new OidcUser();
             existingUser.setUsername("username");
@@ -468,7 +468,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void synchronizeTeamsShouldRemoveOutdatedTeamMemberships() throws Exception {
+    protected void synchronizeTeamsShouldRemoveOutdatedTeamMemberships() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAM_SYNCHRONIZATION))).thenReturn(true);
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAMS_CLAIM))).thenReturn("groups");
 
@@ -506,7 +506,7 @@ public class OidcAuthenticationServiceTest {
     }
 
     @Test
-    public void authenticateShouldRemoveMembershipsOfUnmappedTeams() throws Exception {
+    protected void authenticateShouldRemoveMembershipsOfUnmappedTeams() throws Exception {
         Mockito.when(configMock.getPropertyAsBoolean(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAM_SYNCHRONIZATION))).thenReturn(true);
         Mockito.when(configMock.getProperty(ArgumentMatchers.eq(Config.AlpineKey.OIDC_TEAMS_CLAIM))).thenReturn("groups");
 

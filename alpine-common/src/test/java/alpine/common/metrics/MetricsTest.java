@@ -5,11 +5,11 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import io.micrometer.core.instrument.config.MeterFilter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class MetricsTest {
+class MetricsTest {
 
     public static class TestMeterRegistryCustomizer implements MeterRegistryCustomizer {
 
@@ -21,7 +21,7 @@ public class MetricsTest {
     }
 
     @Test
-    public void testCustomized() {
+    protected void testCustomized() {
         var registry = Metrics.customized(new SimpleMeterRegistry());
        
         Gauge.builder("foo", () -> 123)
